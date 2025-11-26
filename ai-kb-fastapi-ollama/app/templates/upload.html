@@ -1,0 +1,148 @@
+<!-- app/templates/upload.html -->
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>AI Knowledge Base - Upload</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script src="https://cdn.tailwindcss.com"></script>
+  </head>
+  <body class="min-h-screen bg-slate-950 text-slate-50 flex flex-col">
+    <!-- Header -->
+    <header
+      class="border-b border-slate-800 px-4 md:px-8 py-4 flex items-center justify-between"
+    >
+      <div>
+        <h1 class="text-lg md:text-xl font-semibold">Upload Knowledge</h1>
+        <p class="text-xs md:text-sm text-slate-400">
+          Add documents that the chat can use as context.
+        </p>
+      </div>
+      <a
+        href="/"
+        class="text-xs md:text-sm text-indigo-300 hover:text-indigo-200 underline-offset-2 hover:underline"
+      >
+        Go to chat
+      </a>
+    </header>
+
+    <!-- Main -->
+    <main class="flex-1 flex justify-center px-4 py-6 md:px-6">
+      <div
+        class="w-full max-w-3xl bg-slate-900/70 border border-slate-800 rounded-2xl shadow-lg p-4 md:p-6 space-y-5"
+      >
+        <form id="upload-form" class="space-y-4">
+          <div class="space-y-2">
+            <label class="block text-sm font-medium text-slate-200">
+              Document content
+            </label>
+            <textarea
+              id="doc-text"
+              class="w-full min-h-[160px] resize-y rounded-xl bg-slate-950 border border-slate-700 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 px-3 py-2 text-sm text-slate-100 placeholder-slate-500 outline-none"
+              placeholder="Paste a policy, FAQ, internal notes, or any text you want the assistant to use..."
+              rows="8"
+            ></textarea>
+          </div>
+
+          <div class="space-y-2">
+            <label class="block text-sm font-medium text-slate-200">
+              Category (optional)
+            </label>
+            <input
+              id="doc-category"
+              class="w-full rounded-xl bg-slate-950 border border-slate-700 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 px-3 py-2 text-sm text-slate-100 placeholder-slate-500 outline-none"
+              placeholder="e.g. refund-policy, onboarding, product-docs"
+            />
+          </div>
+
+          <div class="flex items-center justify-between gap-3 pt-2">
+            <button
+              id="upload-submit"
+              type="submit"
+              class="inline-flex items-center justify-center rounded-xl bg-indigo-500 hover:bg-indigo-400 text-sm font-medium px-4 py-2 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              Upload and index
+            </button>
+
+            <p
+              id="upload-status"
+              class="text-xs md:text-sm text-slate-400 min-h-[1.25rem]"
+            ></p>
+          </div>
+        </form>
+
+        <div
+          class="border-t border-slate-800 pt-4 text-xs md:text-sm text-slate-400 space-y-2"
+        >
+          <p class="font-medium text-slate-300">How this works</p>
+          <ul class="list-disc list-inside space-y-1">
+            <li>Your text is split into smaller chunks.</li>
+            <li>Each chunk is embedded with a local Ollama embedding model.</li>
+            <li>
+              Embeddings and content are stored in MongoDB Atlas with vector
+              search.
+            </li>
+            <li>
+              The chat endpoint retrieves the most similar chunks and uses them
+              as context for answers.
+            </li>
+          </ul>
+        </div>
+      </div>
+    </main>
+
+    <script>
+      const formEl = document.getElementById("upload-form");
+      const textEl = document.getElementById("doc-text");
+      const categoryEl = document.getElementById("doc-category");
+      const statusEl = document.getElementById("upload-status");
+      const submitBtn = document.getElementById("upload-submit");
+
+      formEl.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const text = textEl.value.trim();
+        const category = categoryEl.value.trim();
+
+        if (!text) {
+          statusEl.textContent = "Please provide some document text.";
+          statusEl.className = "text-xs md:text-sm text-red-400";
+          return;
+        }
+
+        statusEl.textContent = "Uploading and indexing...";
+        statusEl.className = "text-xs md:text-sm text-slate-400";
+        submitBtn.disabled = true;
+
+        try {
+          const res = await fetch("/api/upload", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ text, category: category || null }),
+          });
+
+          const data = await res.json().catch(() => ({}));
+
+          if (!res.ok) {
+            const msg =
+              data?.detail || data?.error || "Failed to upload document.";
+            statusEl.textContent = msg;
+            statusEl.className = "text-xs md:text-sm text-red-400";
+          } else {
+            statusEl.textContent =
+              "Document uploaded and indexed successfully.";
+            statusEl.className = "text-xs md:text-sm text-emerald-400";
+            textEl.value = "";
+            categoryEl.value = "";
+          }
+        } catch (err) {
+          console.error(err);
+          statusEl.textContent =
+            "Unexpected error while calling /api/upload endpoint.";
+          statusEl.className = "text-xs md:text-sm text-red-400";
+        } finally {
+          submitBtn.disabled = false;
+        }
+      });
+    </script>
+  </body>
+</html>

@@ -1,0 +1,162 @@
+<!-- app/templates/chat.html -->
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>AI Knowledge Base - Chat</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- Tailwind via CDN for quick styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+  </head>
+  <body class="min-h-screen bg-slate-950 text-slate-50 flex flex-col">
+    <!-- Header -->
+    <header
+      class="border-b border-slate-800 px-4 md:px-8 py-4 flex items-center justify-between"
+    >
+      <div>
+        <h1 class="text-lg md:text-xl font-semibold">
+          Knowledge-base assistant
+        </h1>
+        <p class="text-xs md:text-sm text-slate-400">
+          Ask questions about your uploaded documents.
+        </p>
+      </div>
+      <a
+        href="/upload"
+        class="text-xs md:text-sm text-indigo-300 hover:text-indigo-200 underline-offset-2 hover:underline"
+      >
+        Go to upload page
+      </a>
+    </header>
+
+    <!-- Main -->
+    <main class="flex-1 flex justify-center px-4 py-6 md:px-6">
+      <div
+        class="w-full max-w-3xl border border-slate-800 rounded-2xl bg-slate-900/70 backdrop-blur p-4 md:p-6 flex flex-col"
+      >
+        <!-- Messages area -->
+        <div
+          id="messages"
+          class="flex-1 overflow-y-auto pr-1 space-y-3 mb-3 h-[420px]"
+        >
+          <div
+            id="empty-state"
+            class="h-full flex items-center justify-center text-slate-500 text-sm text-center px-4"
+          >
+            No messages yet. Try something like
+            <span class="italic ml-1">
+              “How does the refund process work?”
+            </span>
+          </div>
+        </div>
+
+        <!-- Status / error line -->
+        <div id="status" class="mt-1 text-xs text-slate-500 min-h-5"></div>
+
+        <!-- Input form -->
+        <form id="chat-form" class="mt-3 flex gap-2">
+          <input
+            id="chat-input"
+            class="flex-1 rounded-md border border-slate-700 bg-slate-950 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            placeholder="Ask something about your uploaded docs..."
+            autocomplete="off"
+          />
+          <button
+            id="chat-submit"
+            type="submit"
+            class="px-4 py-2 rounded-md text-sm font-medium bg-indigo-500 text-white disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            Send
+          </button>
+        </form>
+      </div>
+    </main>
+
+    <script>
+      const messagesEl = document.getElementById("messages");
+      const emptyStateEl = document.getElementById("empty-state");
+      const statusEl = document.getElementById("status");
+      const formEl = document.getElementById("chat-form");
+      const inputEl = document.getElementById("chat-input");
+      const submitBtn = document.getElementById("chat-submit");
+
+      function appendMessage(role, text) {
+        if (emptyStateEl) {
+          emptyStateEl.remove();
+        }
+
+        const wrapper = document.createElement("div");
+        wrapper.className =
+          "flex " + (role === "user" ? "justify-end" : "justify-start");
+
+        const bubble = document.createElement("div");
+        bubble.className =
+          "max-w-[80%] rounded-lg px-3 py-2 text-sm whitespace-pre-wrap " +
+          (role === "user"
+            ? "bg-indigo-600 text-white"
+            : "bg-slate-800 text-slate-50");
+
+        const label = document.createElement("div");
+        label.className =
+          "text-[11px] font-medium uppercase tracking-wide opacity-70 mb-1";
+        label.textContent = role === "user" ? "You" : "Assistant";
+
+        const body = document.createElement("div");
+        body.textContent = text;
+
+        bubble.appendChild(label);
+        bubble.appendChild(body);
+        wrapper.appendChild(bubble);
+        messagesEl.appendChild(wrapper);
+
+        messagesEl.scrollTop = messagesEl.scrollHeight;
+      }
+
+      async function sendQuestion(question) {
+        statusEl.textContent = "Sending request...";
+        submitBtn.disabled = true;
+
+        try {
+          const res = await fetch("/api/chat", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ question }),
+          });
+
+          if (!res.ok) {
+            const err = await res.json().catch(() => ({}));
+            const msg =
+              err?.detail || err?.error || "Something went wrong with the chat.";
+            statusEl.textContent = "";
+            appendMessage("assistant", `Error: ${msg}`);
+            return;
+          }
+
+          statusEl.textContent = "Generating answer...";
+
+          const data = await res.json();
+          const answer = data?.answer || "(No answer returned)";
+
+          statusEl.textContent = "";
+          appendMessage("assistant", answer);
+        } catch (err) {
+          console.error(err);
+          statusEl.textContent = "";
+          appendMessage("assistant", "Network error while calling /api/chat.");
+        } finally {
+          submitBtn.disabled = false;
+        }
+      }
+
+      formEl.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const value = inputEl.value.trim();
+        if (!value) return;
+
+        appendMessage("user", value);
+        inputEl.value = "";
+        await sendQuestion(value);
+      });
+    </script>
+  </body>
+</html>

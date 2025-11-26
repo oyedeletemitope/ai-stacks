@@ -1,0 +1,73 @@
+# AI Knowledge Base – FastAPI + MongoDB Atlas + LangChain + Ollama
+
+This project is a small AI powered knowledge base application.  
+It lets you:
+
+- Upload text documents
+- Embed them with a local Ollama embedding model
+- Store them in MongoDB Atlas with vector search
+- Ask questions through a chat UI
+- Get answers grounded in your uploaded content
+
+It mirrors the same reference app used in the article for comparing AI stacks.
+
+---
+
+## Stack
+
+**Backend**
+
+- [FastAPI](https://fastapi.tiangolo.com/) for the HTTP API and HTML frontend
+- [MongoDB Atlas](https://www.mongodb.com/atlas/database) for storage and vector search
+- [LangChain](https://www.langchain.com/) and [langchain-ollama](https://pypi.org/project/langchain-ollama/) for LLM and embeddings
+- [Ollama](https://ollama.com/) for running local models
+
+**Models used via Ollama**
+
+- **Embedding model**: `mxbai-embed-large`
+- **Chat model**: `phi3`
+
+You can switch to other Ollama models by changing the model names in `app/services/embeddings.py` and `app/services/rag.py`.
+
+---
+
+## Features
+
+- Document upload page (`/upload`)
+- Simple character based text chunking
+- Embedding and storage of chunks in MongoDB Atlas with vector search
+- Chat page (`/`) that:
+  - Embeds the user question
+  - Retrieves the most similar chunks
+  - Sends context and question to a local LLM through Ollama
+- API docs at `/docs` via FastAPI
+
+---
+
+## Folder structure
+
+```text
+ai-kb-fastapi-ollama/
+│
+├── app/
+│   ├── __init__.py
+│   ├── main.py                # FastAPI app, routes for HTML pages
+│   ├── config.py              # App settings loaded from .env
+│   ├── services/
+│   │   ├── db.py              # MongoDB Atlas client and collection
+│   │   ├── embeddings.py      # Ollama embeddings helpers
+│   │   ├── rag.py             # Retrieval + generation logic
+│   └── routes/
+│       ├── embed.py           # /api/upload endpoint
+│       └── chat.py            # /api/chat endpoint
+│
+├── utils/
+│   └── text_splitter.py       # Simple chunking with overlap and caps
+│
+├── app/templates/
+│   ├── chat.html              # Chat UI
+│   └── upload.html            # Upload UI
+│
+├── requirements.txt
+├── .env.example
+└── README.md

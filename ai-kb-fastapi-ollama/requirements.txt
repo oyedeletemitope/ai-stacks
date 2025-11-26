@@ -1,0 +1,13 @@
+fastapi
+uvicorn
+pymongo
+python-dotenv
+pydantic
+pymongo
+langchain
+langchain-community
+pydantic-settings
+jinja2
+
+# Optional but recommended for cleaner logs
+orjson
